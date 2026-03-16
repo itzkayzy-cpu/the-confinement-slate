@@ -20,13 +20,15 @@
         .hidden { display: none; }
         .hero-stat { background: linear-gradient(135deg, #1c192e 0%, #25213d 100%); border: 1px solid #3d395c; }
         
-        /* Slide-out Drawer */
+        /* High Contrast Fixes */
+        .graded-row { opacity: 0.35; filter: grayscale(0.5); transition: all 0.3s ease; }
+        .active-row { opacity: 1 !important; filter: none !important; }
+
         #input-drawer { transform: translateX(-100%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 100; }
         #input-drawer.open { transform: translateX(0); }
         .drawer-overlay { display: none; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 90; }
         .drawer-overlay.open { display: block; }
 
-        /* Custom Dropdown Styling */
         .custom-select {
             background-color: #25213d; border: 1px solid #3d395c; color: #6366f1; appearance: none;
             padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236366f1'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
@@ -72,7 +74,7 @@
         <div class="glass-card overflow-hidden">
             <table class="w-full text-left">
                 <thead>
-                    <tr class="text-gray-600 text-[11px] uppercase font-black tracking-widest border-b border-white/5 bg-white/5">
+                    <tr class="text-gray-400 text-[11px] uppercase font-black tracking-widest border-b border-white/5 bg-white/5">
                         <th class="px-10 py-8">Time</th><th class="px-10 py-8">Matchup</th><th class="px-10 py-8 text-center">Bet Details</th><th class="px-10 py-8">Units</th><th class="px-10 py-8 text-right">Result</th>
                     </tr>
                 </thead>
@@ -89,28 +91,20 @@
                     <select id="league-filter" onchange="renderRecap()" class="custom-select w-full sm:w-80 h-16 rounded-3xl px-8 text-sm font-black uppercase tracking-widest outline-none cursor-pointer">
                         <option value="Overall">Overall Performance</option>
                     </select>
-                    <p id="recap-date" class="text-gray-500 font-bold uppercase tracking-widest text-xs sm:ml-4"></p>
                 </div>
             </div>
             <button onclick="copyDetailedRecap()" class="w-full md:w-auto bg-white/5 border border-white/10 px-10 py-5 rounded-3xl font-black text-xs uppercase tracking-widest hover:bg-white/10 transition">Copy Recap Data</button>
         </div>
         
         <div id="overall-hero-container" class="mb-16"></div>
-
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-12 mb-16">
             <div id="bar-chart-card" class="lg:col-span-2 glass-card p-10">
-                <div class="flex justify-between items-center mb-8">
-                    <p class="text-[11px] font-black uppercase tracking-[0.4em] text-gray-500">League Comparison</p>
-                    <button onclick="downloadChartAsImage('bar-chart-card')" class="bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 hover:text-white transition">Share Image</button>
-                </div>
                 <div class="h-80"><canvas id="leagueChart"></canvas></div>
             </div>
             <div class="glass-card p-10 flex flex-col justify-center text-center">
-                <p class="text-[11px] font-black uppercase tracking-[0.4em] text-gray-500 mb-6">Win Ratio</p>
                 <div class="h-56 flex justify-center"><canvas id="winLossChart"></canvas></div>
             </div>
         </div>
-        
         <div id="league-recap-grid" class="grid grid-cols-1 md:grid-cols-2 gap-10 border-t border-white/5 pt-16"></div>
     </main>
 
@@ -118,7 +112,7 @@
         <div class="glass-card w-full max-w-md p-12 relative text-center">
             <button onclick="toggleSettings()" class="absolute top-10 right-10 text-gray-500 hover:text-white text-xl">✕</button>
             <h3 class="text-2xl font-black mb-10 uppercase tracking-widest">Wipe Data</h3>
-            <button onclick="clearAll()" class="w-full py-6 bg-red-600 text-white rounded-3xl font-black transition uppercase tracking-widest shadow-lg shadow-red-600/20">Reset Everything</button>
+            <button onclick="clearAll()" class="w-full py-6 bg-red-600 text-white rounded-3xl font-black transition uppercase tracking-widest">Reset Everything</button>
         </div>
     </div>
 
@@ -146,24 +140,32 @@
             const tbody = document.getElementById('bet-table-body');
             tbody.innerHTML = '';
             let wins = 0, losses = 0, net = 0;
+            
             bets.sort((a,b) => a.time.localeCompare(b.time)).forEach((bet, index) => {
+                const isGraded = bet.status === 'win' || bet.status === 'loss';
                 if(bet.status === 'win') { wins++; net += bet.units; }
                 if(bet.status === 'loss') { losses++; net -= bet.units; }
+                
                 let typeClass = bet.type === 'OVER' ? 'type-over' : bet.type === 'UNDER' ? 'type-under' : bet.type === 'SPLIT' ? 'type-split' : 'type-ml';
                 let targetDisplay = bet.target ? `<span class="target-pill px-2 py-1 rounded-md text-[9px] font-black ml-2 uppercase">${bet.target}</span>` : '';
+                
                 tbody.innerHTML += `
-                    <tr class="border-b border-white/5 ${bet.status !== 'pending' ? 'bg-white/[0.02] opacity-40' : ''}">
+                    <tr class="border-b border-white/5 transition-all ${isGraded ? 'graded-row' : 'active-row'}">
                         <td class="px-10 py-10 font-mono font-bold text-indigo-400 text-sm">${bet.time}</td>
-                        <td class="px-10 py-10 font-bold text-xl">${bet.match}<div class="text-[11px] text-indigo-500/80 uppercase font-black mt-2 tracking-widest leading-none">${bet.league}</div></td>
+                        <td class="px-10 py-10 font-bold text-xl text-white">
+                            ${bet.match}
+                            <div class="text-[11px] text-indigo-500 uppercase font-black mt-2 tracking-widest leading-none">${bet.league}</div>
+                        </td>
                         <td class="px-10 py-10 text-center whitespace-nowrap"><span class="type-pill ${typeClass}">${bet.type}</span>${targetDisplay}</td>
-                        <td class="px-10 py-10 font-black text-2xl">${bet.units}u</td>
+                        <td class="px-10 py-10 font-black text-2xl text-white">${bet.units}u</td>
                         <td class="px-10 py-10 text-right flex justify-end gap-3">
-                            <button onclick="updateStatus(${index}, 'win')" class="w-12 h-12 rounded-2xl font-black transition ${bet.status === 'win' ? 'bg-blue-600 text-white' : 'bg-white/5 text-gray-600'}">W</button>
-                            <button onclick="updateStatus(${index}, 'loss')" class="w-12 h-12 rounded-2xl font-black transition ${bet.status === 'loss' ? 'bg-red-600 text-white' : 'bg-white/5 text-gray-600'}">L</button>
+                            <button onclick="updateStatus(${index}, 'win')" class="w-12 h-12 rounded-2xl font-black transition ${bet.status === 'win' ? 'bg-blue-600 text-white' : 'bg-white/5 text-gray-400'}">W</button>
+                            <button onclick="updateStatus(${index}, 'loss')" class="w-12 h-12 rounded-2xl font-black transition ${bet.status === 'loss' ? 'bg-red-600 text-white' : 'bg-white/5 text-gray-400'}">L</button>
                             <button onclick="deleteBet(${index})" class="w-12 h-12 rounded-2xl bg-white/5 text-gray-700 flex items-center justify-center font-black hover:text-white transition ml-2">✕</button>
                         </td>
                     </tr>`;
             });
+            
             document.getElementById('nav-record').innerText = `${wins} – ${losses}`;
             document.getElementById('nav-net').innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + 'u';
             document.getElementById('nav-net').className = `text-lg font-black tracking-tight ${net >= 0 ? 'text-blue-400' : 'text-red-400'}`;
@@ -171,31 +173,29 @@
             updateFilterDropdown();
         }
 
-        function updateFilterDropdown() {
-            const filter = document.getElementById('league-filter');
-            const currentVal = filter.value;
-            const leagues = [...new Set(bets.map(b => b.league))].sort();
-            filter.innerHTML = '<option value="Overall">Overall Performance</option>';
-            leagues.forEach(l => filter.innerHTML += `<option value="${l}">${l}</option>`);
-            filter.value = currentVal;
-        }
-
         function renderRecap() {
             const filterVal = document.getElementById('league-filter').value;
             const hero = document.getElementById('overall-hero-container');
             const grid = document.getElementById('league-recap-grid');
-            document.getElementById('recap-date').innerText = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
             hero.innerHTML = ''; grid.innerHTML = '';
+            
             const stats = {};
-            bets.forEach(b => {
-                if (b.status === 'pending') return;
+            // Filter out pending plays so they don't count as losses or 0u gain
+            const gradedBets = bets.filter(b => b.status === 'win' || b.status === 'loss');
+
+            gradedBets.forEach(b => {
                 if (!stats[b.league]) stats[b.league] = { w: 0, l: 0, net: 0 };
                 const res = b.status === 'win' ? 1 : -1;
                 stats[b.league][b.status === 'win' ? 'w' : 'l']++;
                 stats[b.league].net += (res * b.units);
             });
-            const displayStats = filterVal === "Overall" ? Object.values(stats).reduce((acc, s) => ({ w: acc.w + s.w, l: acc.l + s.l, net: acc.net + s.net }), { w: 0, l: 0, net: 0 }) : stats[filterVal] || { w: 0, l: 0, net: 0 };
+
+            const displayStats = filterVal === "Overall" ? 
+                Object.values(stats).reduce((acc, s) => ({ w: acc.w + s.w, l: acc.l + s.l, net: acc.net + s.net }), { w: 0, l: 0, net: 0 }) : 
+                stats[filterVal] || { w: 0, l: 0, net: 0 };
+
             hero.innerHTML = `<div class="hero-stat p-20 rounded-[48px] text-center shadow-2xl border border-indigo-500/10"><p class="text-sm font-black uppercase tracking-[0.5em] text-indigo-300 mb-6">${filterVal} Growth</p><h4 class="text-[10rem] font-black tracking-tighter mb-4 leading-none">${displayStats.w} – ${displayStats.l}</h4><span class="text-6xl font-bold ${displayStats.net >= 0 ? 'text-blue-400' : 'text-red-400'}">${displayStats.net >= 0 ? '+' : ''}${displayStats.net.toFixed(2)}u</span></div>`;
+            
             Object.keys(stats).sort().forEach(key => {
                 const s = stats[key];
                 grid.innerHTML += `<div class="glass-card p-14"><p class="text-base font-black uppercase tracking-[0.3em] text-gray-500 mb-6">${key}</p><div class="flex justify-between items-center"><h4 class="text-6xl font-black tracking-tighter">${s.w} – ${s.l}</h4><span class="text-4xl font-bold ${s.net >= 0 ? 'text-blue-400' : 'text-red-400'}">${s.net >= 0 ? '+' : ''}${s.net.toFixed(2)}u</span></div></div>`;
@@ -208,32 +208,35 @@
             const ctxBar = document.getElementById('leagueChart').getContext('2d'), ctxPie = document.getElementById('winLossChart').getContext('2d');
             if (leagueChart) leagueChart.destroy(); if (winLossChart) winLossChart.destroy();
             const labels = Object.keys(allStats), data = labels.map(l => allStats[l].net);
-            leagueChart = new Chart(ctxBar, { type: 'bar', data: { labels: labels, datasets: [{ label: 'Net Units', data: data, backgroundColor: data.map(v => v >= 0 ? '#3b82f6' : '#ef4444'), borderRadius: 12 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } } } });
+            leagueChart = new Chart(ctxBar, { type: 'bar', data: { labels: labels, datasets: [{ label: 'Net Units', data: data, backgroundColor: data.map(v => v >= 0 ? '#3b82f6' : '#ef4444'), borderRadius: 12 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } } } });
             winLossChart = new Chart(ctxPie, { type: 'doughnut', data: { labels: ['Wins', 'Losses'], datasets: [{ data: [displayStats.w, displayStats.l], backgroundColor: ['#3b82f6', '#ef4444'], borderWidth: 0, cutout: '85%' }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } } } });
         }
 
-        function downloadChartAsImage(cardId) {
-            const chartCard = document.getElementById(cardId);
-            html2canvas(chartCard, { backgroundColor: '#1c192e', borderRadius: 24, scale: 2 }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = `confinement-recap-${new Date().toISOString().slice(0,10)}.png`;
-                link.href = canvas.toDataURL(); link.click();
-            });
+        function importBets() { 
+            const input = document.getElementById('json-input'); 
+            try { 
+                const newBets = JSON.parse(input.value).map(b => ({...b, status: b.status || 'pending'})); 
+                bets = [...bets, ...newBets]; 
+                input.value = ''; 
+                renderTable(); 
+                toggleDrawer(); 
+            } catch (e) { alert("Format Error."); } 
         }
 
-        function importBets() { const input = document.getElementById('json-input'); try { const newBets = JSON.parse(input.value); bets = [...bets, ...newBets]; input.value = ''; renderTable(); toggleDrawer(); } catch (e) { alert("Format Error."); } }
         function updateStatus(i, s) { bets[i].status = bets[i].status === s ? 'pending' : s; renderTable(); }
         function deleteBet(i) { if(confirm("Delete?")) { bets.splice(i, 1); renderTable(); } }
         function toggleSettings() { document.getElementById('settings-modal').classList.toggle('hidden'); }
         function clearAll() { if(confirm("Wipe?")) { bets = []; renderTable(); toggleSettings(); } }
-        function copyDetailedRecap() {
-            const stats = { 'Total': { w: 0, l: 0, net: 0 } };
-            bets.forEach(b => { if (b.status === 'pending') return; if (!stats[b.league]) stats[b.league] = { w: 0, l: 0, net: 0 }; const res = b.status === 'win' ? 1 : -1; stats[b.league][b.status === 'win' ? 'w' : 'l']++; stats[b.league].net += (res * b.units); stats['Total'][b.status === 'win' ? 'w' : 'l']++; stats['Total'].net += (res * b.units); });
-            let str = `🦅 CONFINEMENT RECAP\n\n`;
-            Object.keys(stats).filter(k => k !== 'Total').forEach(k => { str += `${k.toUpperCase()}: ${stats[k].w}–${stats[k].l} | ${stats[k].net >= 0 ? '+' : ''}${stats[k].net.toFixed(2)}u\n`; });
-            str += `\nTOTAL: ${stats['Total'].w}–${stats['Total'].l} | ${stats['Total'].net >= 0 ? '+' : ''}${stats['Total'].net.toFixed(2)}u`;
-            navigator.clipboard.writeText(str); alert("Recap Copied!");
+        
+        function updateFilterDropdown() {
+            const filter = document.getElementById('league-filter');
+            const currentVal = filter.value;
+            const leagues = [...new Set(bets.map(b => b.league))].sort();
+            filter.innerHTML = '<option value="Overall">Overall Performance</option>';
+            leagues.forEach(l => filter.innerHTML += `<option value="${l}">${l}</option>`);
+            filter.value = currentVal;
         }
+
         renderTable();
     </script>
 </body>
