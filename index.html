@@ -3,154 +3,203 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Confinement | Advanced Slate</title>
+    <title>Confinement | Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0f0d1a; color: #f8f7ff; }
-        .glass-card { background: #1c192e; border: 1px solid #2d2a45; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-        .btn-action { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
-        .btn-action:hover { transform: scale(1.1); }
-        .type-pill { font-weight: 800; letter-spacing: 0.02em; padding: 4px 12px; border-radius: 8px; font-size: 11px; }
-        .type-over { background: #fef08a; color: #854d0e; }
-        .type-under { background: #bfdbfe; color: #1e40af; }
-        .type-default { background: #e9d5ff; color: #6b21a8; }
-        
-        /* Modal Styles */
-        #settings-modal { display: none; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); }
+        .glass-card { background: #1c192e; border: 1px solid #2d2a45; border-radius: 24px; }
+        .type-pill { font-weight: 800; padding: 6px 14px; border-radius: 10px; font-size: 11px; min-width: 75px; display: inline-block; text-align: center; }
+        .type-over { background: #3b82f6; color: #fff; }
+        .type-under { background: #ef4444; color: #fff; }
+        .type-split { background: #f97316; color: #fff; }
+        .type-ml { background: #a855f7; color: #fff; }
+        .target-pill { background: rgba(168, 85, 247, 0.1); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.2); }
+        .hidden { display: none; }
+        .hero-stat { background: linear-gradient(135deg, #1c192e 0%, #25213d 100%); border: 1px solid #3d395c; }
+        .nav-counter { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
     </style>
 </head>
 <body class="antialiased min-h-screen">
-    <nav class="border-b border-white/5 px-6 py-4 flex justify-between items-center bg-[#0f0d1a]/80 backdrop-blur-md sticky top-0 z-50">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center font-extrabold text-white shadow-lg shadow-indigo-500/20">C</div>
-            <span class="text-xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">CONFINEMENT</span>
+    <nav class="border-b border-white/5 px-8 py-4 flex justify-between items-center bg-[#0f0d1a] sticky top-0 z-50">
+        <div class="flex items-center gap-8">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showPage('slate')">
+                <div class="w-9 h-9 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center font-extrabold text-white text-sm">C</div>
+                <span class="text-xl font-black italic uppercase tracking-tighter">CONFINEMENT</span>
+            </div>
+            
+            <div id="nav-counter" class="hidden md:flex items-center gap-6 px-5 py-2 rounded-xl nav-counter">
+                <div class="flex flex-col">
+                    <span class="text-[8px] font-black text-gray-500 uppercase tracking-[0.2em]">Record</span>
+                    <span id="nav-record" class="text-sm font-black tracking-tight text-white">0 – 0</span>
+                </div>
+                <div class="w-[1px] h-6 bg-white/10"></div>
+                <div class="flex flex-col">
+                    <span class="text-[8px] font-black text-gray-500 uppercase tracking-[0.2em]">Net</span>
+                    <span id="nav-net" class="text-sm font-black tracking-tight text-indigo-400">+0.00u</span>
+                </div>
+            </div>
         </div>
+
         <div class="flex gap-4">
-            <button onclick="toggleSettings()" class="text-sm font-semibold bg-white/5 hover:bg-white/10 px-5 py-2.5 rounded-full border border-white/10 transition">Settings</button>
+            <button id="nav-btn" onclick="toggleView()" class="text-[10px] font-black bg-indigo-600 px-6 py-2.5 rounded-full uppercase tracking-widest transition hover:bg-indigo-500 shadow-lg shadow-indigo-600/20">View Performance</button>
+            <button onclick="toggleSettings()" class="text-[10px] font-black bg-white/5 px-6 py-2.5 rounded-full border border-white/10 uppercase tracking-widest text-gray-400">Settings</button>
         </div>
     </nav>
 
-    <main class="w-full px-6 py-8">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="glass-card p-6 border-b-4 border-b-indigo-500/50">
-                <p class="text-indigo-300/60 text-[10px] font-black uppercase tracking-[0.2em] mb-2">Pending Plays</p>
-                <h2 id="stat-total" class="text-5xl font-extrabold">0</h2>
-            </div>
-            <div class="glass-card p-6 border-b-4 border-b-emerald-500/50">
-                <p class="text-emerald-300/60 text-[10px] font-black uppercase tracking-[0.2em] mb-2">Successful</p>
-                <h2 id="stat-wins" class="text-5xl font-extrabold text-emerald-400">0</h2>
-            </div>
-            <div class="glass-card p-6 border-b-4 border-b-rose-500/50">
-                <p class="text-rose-300/60 text-[10px] font-black uppercase tracking-[0.2em] mb-2">Unsuccessful</p>
-                <h2 id="stat-losses" class="text-5xl font-extrabold text-rose-400">0</h2>
-            </div>
-            <div class="glass-card p-6 border-b-4 border-b-white/20">
-                <p class="text-gray-300/60 text-[10px] font-black uppercase tracking-[0.2em] mb-2">Net Growth</p>
-                <h2 id="stat-net" class="text-5xl font-extrabold">+0.00u</h2>
-            </div>
-        </div>
-
-        <div class="flex flex-col xl:flex-row gap-8">
+    <main id="slate-page" class="w-full px-8 py-10">
+        <div class="flex flex-col xl:flex-row gap-10">
             <div class="xl:w-1/4">
-                <div class="glass-card p-8 sticky top-28">
-                    <h3 class="text-2xl font-bold mb-2">Sync Data</h3>
-                    <p class="text-indigo-200/40 text-sm mb-6 leading-relaxed">Paste the raw JSON from Gemini to populate your dashboard.</p>
-                    <textarea id="json-input" placeholder="Paste JSON block here..." class="w-full h-64 bg-[#090811] border border-white/5 rounded-2xl p-5 text-indigo-300 font-mono text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition resize-none shadow-inner"></textarea>
-                    <button onclick="importBets()" class="w-full mt-6 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 rounded-2xl font-bold text-sm tracking-widest shadow-lg shadow-indigo-600/20 transition-all btn-action">SYNC LIVE SLATE</button>
-                    <button onclick="generateRecap()" class="w-full mt-3 text-gray-500 hover:text-white py-2 text-xs font-bold transition">Copy Daily Recap</button>
+                <div class="glass-card p-8 sticky top-32">
+                    <h3 class="text-xs font-black mb-6 uppercase tracking-[0.3em] text-indigo-400">Input New Data</h3>
+                    <textarea id="json-input" placeholder="Paste JSON here..." class="w-full h-80 bg-[#090811] border border-white/5 rounded-2xl p-5 text-indigo-300 font-mono text-xs outline-none focus:ring-1 focus:ring-indigo-500 transition"></textarea>
+                    <button onclick="importBets()" class="w-full mt-6 py-5 bg-indigo-600 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/20">Sync Slate</button>
                 </div>
             </div>
-
             <div class="xl:w-3/4">
                 <div class="glass-card overflow-hidden">
-                    <div class="p-6 border-b border-white/5 flex justify-between items-center bg-white/5">
-                        <h3 class="font-bold text-gray-400 uppercase text-xs tracking-widest">Active Market Coverage</h3>
-                        <span id="match-count" class="text-[10px] bg-white/10 px-3 py-1 rounded-full font-bold">0 TOTAL ENTRIES</span>
-                    </div>
                     <table class="w-full text-left">
                         <thead>
-                            <tr class="text-indigo-200/30 text-[10px] uppercase font-black tracking-widest border-b border-white/5">
-                                <th class="px-8 py-5">Start Time</th>
-                                <th class="px-8 py-5">Competitors</th>
-                                <th class="px-8 py-5 text-center">Market</th>
-                                <th class="px-8 py-5">Risk</th>
-                                <th class="px-8 py-5 text-right">Resulting</th>
+                            <tr class="text-gray-600 text-[10px] uppercase font-black tracking-widest border-b border-white/5">
+                                <th class="px-8 py-6">Time</th>
+                                <th class="px-8 py-6">Matchup</th>
+                                <th class="px-8 py-6 text-center">Bet Details</th>
+                                <th class="px-8 py-6">Units</th>
+                                <th class="px-8 py-6 text-right">Result</th>
                             </tr>
                         </thead>
-                        <tbody id="bet-table-body">
-                            </tbody>
+                        <tbody id="bet-table-body"></tbody>
                     </table>
                 </div>
             </div>
         </div>
     </main>
 
-    <div id="settings-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-6">
-        <div class="glass-card w-full max-w-md p-8 relative">
-            <button onclick="toggleSettings()" class="absolute top-6 right-6 text-gray-500 hover:text-white font-bold">✕</button>
-            <h3 class="text-2xl font-extrabold mb-6">Dashboard Settings</h3>
-            <div class="space-y-4">
-                <button onclick="clearAll()" class="w-full py-4 border border-rose-500/30 text-rose-500 hover:bg-rose-500/10 rounded-2xl font-bold transition">Wipe All Records (Reset Site)</button>
-                <div class="p-4 bg-white/5 rounded-2xl border border-white/5">
-                    <p class="text-xs text-gray-400 mb-2 font-bold uppercase tracking-widest">Display Mode</p>
-                    <div class="flex gap-2">
-                        <button class="flex-1 py-2 bg-indigo-600 rounded-lg text-xs font-bold uppercase">Comfortable</button>
-                        <button class="flex-1 py-2 bg-white/5 rounded-lg text-xs font-bold uppercase opacity-50 cursor-not-allowed">Compact (Soon)</button>
-                    </div>
+    <main id="recap-page" class="w-full px-8 py-10 hidden">
+        <div class="max-w-6xl mx-auto text-center">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-4 text-left">
+                <div>
+                    <h2 class="text-5xl font-black tracking-tighter uppercase italic">Recap Center</h2>
+                    <p id="recap-date" class="text-gray-500 font-bold uppercase tracking-widest mt-2 text-xs"></p>
                 </div>
+                <button onclick="copyDetailedRecap()" class="bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/20">Copy Recap to Clipboard</button>
             </div>
+            <div id="overall-hero-container" class="mb-10"></div>
+            <div class="mb-6 border-t border-white/5 pt-10">
+                <h3 class="text-gray-500 font-black text-[10px] uppercase tracking-[0.4em] mb-8">League Breakdown</h3>
+                <div id="league-recap-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </div>
+    </main>
+
+    <div id="settings-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-6 hidden">
+        <div class="glass-card w-full max-w-md p-10 relative text-center">
+            <button onclick="toggleSettings()" class="absolute top-8 right-8 text-gray-500 hover:text-white font-bold">✕</button>
+            <h3 class="text-xl font-black mb-8 uppercase tracking-widest">Wipe Data</h3>
+            <button onclick="clearAll()" class="w-full py-5 bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-white rounded-2xl font-black transition uppercase">Reset Everything</button>
         </div>
     </div>
 
     <script>
         let bets = JSON.parse(localStorage.getItem('bets')) || [];
+        let currentView = 'slate';
 
-        function render() {
+        function toggleView() {
+            showPage(currentView === 'slate' ? 'recap' : 'slate');
+        }
+
+        function showPage(page) {
+            currentView = page;
+            const slatePage = document.getElementById('slate-page');
+            const recapPage = document.getElementById('recap-page');
+            const navBtn = document.getElementById('nav-btn');
+
+            if(page === 'slate') {
+                slatePage.classList.remove('hidden');
+                recapPage.classList.add('hidden');
+                navBtn.innerText = 'View Performance';
+                renderTable();
+            } else {
+                slatePage.classList.add('hidden');
+                recapPage.classList.remove('hidden');
+                navBtn.innerText = 'Back to Slate';
+                renderRecap();
+            }
+        }
+
+        function renderTable() {
             const tbody = document.getElementById('bet-table-body');
             tbody.innerHTML = '';
             let wins = 0, losses = 0, net = 0;
 
-            bets.sort((a, b) => a.time.localeCompare(b.time)).forEach((bet, index) => {
+            bets.sort((a,b) => a.time.localeCompare(b.time)).forEach((bet, index) => {
                 if(bet.status === 'win') { wins++; net += bet.units; }
                 if(bet.status === 'loss') { losses++; net -= bet.units; }
 
-                const typeClass = bet.type === 'OVER' ? 'type-over' : bet.type === 'UNDER' ? 'type-under' : 'type-default';
+                let typeClass = bet.type === 'OVER' ? 'type-over' : bet.type === 'UNDER' ? 'type-under' : bet.type === 'SPLIT' ? 'type-split' : 'type-ml';
+                let targetDisplay = bet.target ? `<span class="target-pill px-2 py-1 rounded-md text-[9px] font-black ml-2 uppercase">${bet.target}</span>` : '';
                 
                 const row = document.createElement('tr');
-                row.className = `border-b border-white/5 hover:bg-white/[0.02] transition ${bet.status !== 'pending' ? 'opacity-30' : ''}`;
+                row.className = `border-b border-white/5 ${bet.status !== 'pending' ? 'bg-white/[0.02] opacity-40' : ''}`;
                 row.innerHTML = `
-                    <td class="px-8 py-6 font-mono font-bold text-indigo-300 text-sm">${bet.time}</td>
-                    <td class="px-8 py-6">
-                        <div class="font-bold text-white text-base">${bet.match}</div>
-                        <div class="text-[10px] text-indigo-400/80 uppercase font-black mt-1 tracking-widest">${bet.league}</div>
-                    </td>
-                    <td class="px-8 py-6 text-center">
-                        <span class="type-pill ${typeClass}">${bet.type}</span>
-                    </td>
-                    <td class="px-8 py-6 font-bold text-lg">${bet.units}<span class="text-xs text-gray-500 ml-1 font-medium italic">u</span></td>
-                    <td class="px-8 py-6 text-right">
-                        <div class="flex justify-end items-center gap-3">
-                            ${bet.status === 'pending' ? `
-                                <button onclick="updateStatus(${index}, 'win')" class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-black btn-action hover:bg-emerald-500 hover:text-white">W</button>
-                                <button onclick="updateStatus(${index}, 'loss')" class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center font-black btn-action hover:bg-rose-500 hover:text-white">L</button>
-                                <button onclick="deleteBet(${index})" class="w-10 h-10 rounded-xl bg-white/5 text-gray-500 flex items-center justify-center font-black btn-action hover:bg-white/10 hover:text-white">✕</button>
-                            ` : `
-                                <span class="text-[10px] font-black uppercase tracking-[0.2em] ${bet.status === 'win' ? 'text-emerald-500' : 'text-rose-500'}">${bet.status}</span>
-                                <button onclick="deleteBet(${index})" class="ml-4 text-gray-600 hover:text-white transition">✕</button>
-                            `}
-                        </div>
+                    <td class="px-8 py-8 font-mono font-bold text-indigo-400 text-sm">${bet.time}</td>
+                    <td class="px-8 py-8 font-bold text-lg">${bet.match}<div class="text-[9px] text-gray-600 uppercase mt-1 tracking-widest">${bet.league}</div></td>
+                    <td class="px-8 py-8 text-center whitespace-nowrap"><span class="type-pill ${typeClass}">${bet.type}</span>${targetDisplay}</td>
+                    <td class="px-8 py-8 font-black text-xl">${bet.units}u</td>
+                    <td class="px-8 py-8 text-right flex justify-end gap-2">
+                        <button onclick="updateStatus(${index}, 'win')" class="w-10 h-10 rounded-xl font-black transition ${bet.status === 'win' ? 'bg-blue-600 text-white' : 'bg-white/5 text-gray-600 hover:text-blue-400'}">W</button>
+                        <button onclick="updateStatus(${index}, 'loss')" class="w-10 h-10 rounded-xl font-black transition ${bet.status === 'loss' ? 'bg-red-600 text-white' : 'bg-white/5 text-gray-600 hover:text-red-400'}">L</button>
+                        <button onclick="deleteBet(${index})" class="w-10 h-10 rounded-xl bg-white/5 text-gray-700 flex items-center justify-center font-black hover:text-white transition ml-2">✕</button>
                     </td>
                 `;
                 tbody.appendChild(row);
             });
-
-            document.getElementById('stat-total').innerText = bets.filter(b => b.status === 'pending').length;
-            document.getElementById('stat-wins').innerText = wins;
-            document.getElementById('stat-losses').innerText = losses;
-            document.getElementById('stat-net').innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + 'u';
-            document.getElementById('match-count').innerText = `${bets.length} TOTAL ENTRIES`;
+            
+            // Update Navigation Counter
+            document.getElementById('nav-record').innerText = `${wins} – ${losses}`;
+            document.getElementById('nav-net').innerText = (net >= 0 ? '+' : '') + net.toFixed(2) + 'u';
+            document.getElementById('nav-net').className = `text-sm font-black tracking-tight ${net >= 0 ? 'text-blue-400' : 'text-red-400'}`;
+            
             localStorage.setItem('bets', JSON.stringify(bets));
+        }
+
+        function renderRecap() {
+            const hero = document.getElementById('overall-hero-container');
+            const grid = document.getElementById('league-recap-grid');
+            document.getElementById('recap-date').innerText = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+            hero.innerHTML = '';
+            grid.innerHTML = '';
+            const stats = { 'Overall': { w: 0, l: 0, net: 0 } };
+            bets.forEach(b => {
+                if (b.status === 'pending') return;
+                if (!stats[b.league]) stats[b.league] = { w: 0, l: 0, net: 0 };
+                const res = b.status === 'win' ? 1 : -1;
+                stats[b.league][b.status === 'win' ? 'w' : 'l']++;
+                stats[b.league].net += (res * b.units);
+                stats['Overall'][b.status === 'win' ? 'w' : 'l']++;
+                stats['Overall'].net += (res * b.units);
+            });
+            const overall = stats['Overall'];
+            hero.innerHTML = `
+                <div class="hero-stat p-12 rounded-[32px] text-center shadow-2xl">
+                    <p class="text-[10px] font-black uppercase tracking-[0.5em] text-indigo-400 mb-4">Total Net Growth</p>
+                    <h4 class="text-8xl font-black tracking-tighter mb-4">${overall.w} – ${overall.l}</h4>
+                    <span class="text-4xl font-bold ${overall.net >= 0 ? 'text-blue-400' : 'text-red-400'}">${overall.net >= 0 ? '+' : ''}${overall.net.toFixed(2)}u</span>
+                </div>
+            `;
+            Object.keys(stats).filter(k => k !== 'Overall').sort().forEach(key => {
+                const s = stats[key];
+                const card = document.createElement('div');
+                card.className = `glass-card p-8 text-left`;
+                card.innerHTML = `
+                    <p class="text-[9px] font-black uppercase tracking-[0.3em] text-gray-500 mb-3">${key}</p>
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-3xl font-black tracking-tighter">${s.w} – ${s.l}</h4>
+                        <span class="text-lg font-bold ${s.net >= 0 ? 'text-blue-400' : 'text-red-400'}">${s.net >= 0 ? '+' : ''}${s.net.toFixed(2)}u</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
         }
 
         function importBets() {
@@ -159,45 +208,57 @@
                 const newBets = JSON.parse(input.value);
                 bets = [...bets, ...newBets];
                 input.value = '';
-                render();
-            } catch (e) { alert("Format Error: Ensure you copied the JSON block correctly."); }
+                renderTable();
+            } catch (e) { alert("Format Error."); }
         }
 
         function updateStatus(index, status) {
-            bets[index].status = status;
-            render();
+            bets[index].status = bets[index].status === status ? 'pending' : status;
+            renderTable();
         }
 
         function deleteBet(index) {
-            if(confirm("Delete this play from the history?")) {
+            if(confirm("Delete play?")) {
                 bets.splice(index, 1);
-                render();
+                renderTable();
             }
         }
 
         function toggleSettings() {
-            const modal = document.getElementById('settings-modal');
-            modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+            document.getElementById('settings-modal').classList.toggle('hidden');
         }
 
         function clearAll() {
-            if(confirm("WARNING: This will permanently wipe all betting records. Continue?")) {
+            if(confirm("Wipe all data?")) {
                 bets = [];
-                render();
+                renderTable();
                 toggleSettings();
             }
         }
 
-        function generateRecap() {
-            const wins = bets.filter(b => b.status === 'win').length;
-            const losses = bets.filter(b => b.status === 'loss').length;
-            const net = bets.reduce((acc, b) => acc + (b.status === 'win' ? b.units : b.status === 'loss' ? -b.units : 0), 0);
-            const text = `CONFINEMENT RECAP:\nWins: ${wins}\nLosses: ${losses}\nNet: ${net.toFixed(2)}u`;
-            navigator.clipboard.writeText(text);
-            alert("Recap copied to clipboard!");
+        function copyDetailedRecap() {
+            const stats = { 'Total': { w: 0, l: 0, net: 0 } };
+            bets.forEach(b => {
+                if (b.status === 'pending') return;
+                if (!stats[b.league]) stats[b.league] = { w: 0, l: 0, net: 0 };
+                const res = b.status === 'win' ? 1 : -1;
+                stats[b.league][b.status === 'win' ? 'w' : 'l']++;
+                stats[b.league].net += (res * b.units);
+                stats['Total'][b.status === 'win' ? 'w' : 'l']++;
+                stats['Total'].net += (res * b.units);
+            });
+            let str = `🦅 CONFINEMENT RECAP - ${new Date().toLocaleDateString()}\n\n`;
+            Object.keys(stats).forEach(k => {
+                if(k === 'Total') return;
+                str += `${k.toUpperCase()}: ${stats[k].w}–${stats[k].l} | ${stats[k].net >= 0 ? '+' : ''}${stats[k].net.toFixed(2)}u\n`;
+            });
+            str += `\n──────────────────\n`;
+            str += `TOTAL: ${stats['Total'].w}–${stats['Total'].l} | ${stats['Total'].net >= 0 ? '+' : ''}${stats['Total'].net.toFixed(2)}u`;
+            navigator.clipboard.writeText(str);
+            alert("Recap Copied!");
         }
 
-        render();
+        renderTable();
     </script>
 </body>
 </html>
